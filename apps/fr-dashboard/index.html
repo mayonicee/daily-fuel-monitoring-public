@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fuel Monitoring – PT Berau Coal</title>
+<link rel="icon" href="assets/berau-logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#10231A; --ink2:#2A3F33; --mut:#4D6357; --mut2:#3D5448; --mut3:#6B7A71;
+    --deep:#0B3B2C; --brand:#14784A; --accent:#2FA36B;
+    --bg:#EEF3EE; --bar:#F7FAF6; --soft:#E2ECE4; --line:#D3E0D6; --line2:#C9D8CD; --hair:#E2E8E3;
+    --over:#8A1C12; --over-bar:#C8372B; --over-bg:#FFF1EE;
+    --ok:#11603A; --ok-bar:#3FA56E; --ok-bg:#EFF7F1;
+    --cond:'Barlow Condensed',sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;}
+  body{background:var(--bg);color:var(--ink);font-family:'IBM Plex Sans',system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;}
+  a{color:var(--brand);} a:hover{color:var(--deep);}
+  button{font-family:inherit;cursor:pointer;}
+  button:disabled{cursor:not-allowed;}
+  .wrap{max-width:1360px;margin:0 auto;}
+  .cond{font-family:var(--cond);}
+  .hidden{display:none !important;}
+
+  /* ---------- Header ---------- */
+  .hdr{background:var(--deep);color:#F2F7F1;padding:28px 40px 26px;border-bottom:6px solid var(--accent);}
+  .hdr .wrap{display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap;}
+  .brand{display:flex;align-items:center;gap:20px;}
+  .logo{width:92px;height:100px;padding:8px;border-radius:14px;background:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .logo img{width:100%;height:100%;object-fit:contain;display:block;}
+  .brand-txt{display:flex;flex-direction:column;gap:2px;}
+  .kick{font-size:13px;font-weight:600;letter-spacing:.16em;color:#9FD6B6;}
+  h1{margin:0;font-family:var(--cond);font-weight:700;font-size:44px;line-height:1;letter-spacing:.01em;}
+  .hsub{font-size:15px;color:#CFE6D7;}
+  .hright{display:flex;flex-direction:column;align-items:flex-end;gap:8px;}
+  .hrow{display:flex;align-items:center;gap:12px;}
+  .cutoff{font-family:var(--cond);font-size:20px;font-weight:600;line-height:1;}
+  .refresh{min-height:32px;display:inline-flex;align-items:center;gap:6px;padding:0 12px;border-radius:8px;border:0;background:var(--accent);color:#fff;font-size:13px;font-weight:600;}
+  .refresh:hover{background:#28915F;}
+  .refresh svg{width:14px;height:14px;}
+  .refresh.spin svg{animation:spin .8s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .msg{font-size:13px;font-weight:600;padding:4px 10px;border-radius:8px;}
+  .msg.ok{background:#DCEFE2;color:var(--ok);}
+  .msg.info{background:var(--soft);color:var(--deep);}
+  .msg.err{background:#FBE1DD;color:var(--over);}
+
+  /* ---------- Sticky bar ---------- */
+  .bar{position:sticky;top:0;z-index:5;background:var(--bar);border-bottom:1px solid var(--line);padding:12px 40px 14px;}
+  .bar .wrap{display:flex;flex-direction:column;gap:10px;}
+  .brow{display:flex;align-items:center;gap:12px;}
+  .brow2{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;}
+  .blab{width:78px;flex-shrink:0;font-size:13px;font-weight:600;color:var(--mut2);letter-spacing:.06em;}
+  .btns{display:flex;gap:6px;flex-wrap:wrap;}
+  .pbtn{min-height:44px;padding:0 22px;border-radius:10px;font-size:15px;font-weight:600;border:1px solid var(--line2);background:#fff;color:var(--ink);}
+  .pbtn:hover{border-color:var(--deep);}
+  .pbtn.on{background:var(--deep);border-color:var(--deep);color:#fff;}
+  .seg{display:flex;gap:6px;padding:4px;background:var(--soft);border-radius:12px;}
+  .seg button{min-height:40px;padding:0 18px;border-radius:9px;border:0;font-size:15px;font-weight:600;background:transparent;color:var(--ink);}
+  .seg button.on{background:var(--brand);color:#fff;}
+  .seg.sm button{padding:0 14px;font-size:14px;}
+  .unit{font-size:13px;color:var(--mut);}
+  .legend{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mut2);}
+  .legend span{display:flex;align-items:center;gap:6px;}
+  .legend i{width:12px;height:12px;border-radius:3px;}
+
+  /* ---------- Main ---------- */
+  main{max-width:1360px;margin:0 auto;padding:28px 40px 56px;display:flex;flex-direction:column;gap:32px;}
+  #content{display:flex;flex-direction:column;gap:32px;}
+
+  .sec-head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap;border-bottom:2px solid var(--deep);padding-bottom:12px;}
+  .sec-head .l{display:flex;flex-direction:column;gap:4px;}
+  .sec-kick{font-size:13px;font-weight:600;letter-spacing:.14em;color:var(--brand);}
+  .sec-head h2{margin:0;font-family:var(--cond);font-size:36px;font-weight:700;line-height:1;}
+  .period{font-size:15px;font-weight:600;color:var(--deep);}
+  .sec-head .r{display:flex;flex-direction:column;align-items:flex-end;gap:6px;}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;align-items:center;}
+  .chip{min-width:56px;min-height:44px;padding:0 14px;border-radius:10px;font-size:15px;font-weight:600;border:1px solid var(--line2);background:#fff;color:var(--ink);}
+  .chip.sm{min-width:48px;min-height:36px;padding:0 10px;border-radius:8px;font-size:13px;}
+  .chip.md{min-width:0;min-height:40px;padding:0 16px;font-size:14px;}
+  .chip.mo{min-width:58px;min-height:40px;padding:0 12px;font-size:14px;}
+  .chip:hover:not(:disabled):not(.on){border-color:var(--deep);}
+  .chip.on{background:var(--deep);border-color:var(--deep);color:#fff;}
+  .chip:disabled{background:#F1F4F1;color:#8A978F;}
+  .chip.mo:disabled{background:#fff;color:#9AA69F;border-color:var(--hair);}
+  .hint{font-size:12px;color:var(--mut);}
+
+  /* ---------- KPI ---------- */
+  .kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:stretch;}
+  .card{background:#fff;border:1px solid var(--line);border-top:5px solid var(--deep);border-radius:16px;padding:18px 20px;display:flex;flex-direction:column;gap:10px;}
+  .card-lab{font-size:13px;font-weight:600;letter-spacing:.05em;color:var(--mut);}
+  .big{font-family:var(--cond);font-size:44px;font-weight:700;line-height:1;white-space:nowrap;}
+  .big-sub{font-size:14px;font-weight:600;}
+  .krow{display:grid;grid-template-columns:64px 1fr auto;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;}
+  .krow .k{font-family:var(--cond);font-size:22px;font-weight:700;color:var(--ink);}
+  .krow .n{font-size:12px;color:var(--mut2);}
+  .krow .v{font-family:var(--cond);font-size:22px;font-weight:700;text-align:right;white-space:nowrap;}
+  .klist{display:flex;flex-direction:column;gap:10px;max-height:300px;overflow:auto;}
+  .orow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:var(--over-bg);}
+  .orow .nm{display:flex;flex-direction:column;gap:1px;}
+  .orow .nm b{font-size:14px;font-weight:700;color:var(--ink);}
+  .orow .nm span{font-size:11px;color:#6E1208;}
+  .orow .v{font-family:var(--cond);font-size:22px;font-weight:700;color:var(--over);white-space:nowrap;}
+  .ktot{display:flex;justify-content:space-between;align-items:baseline;padding-top:8px;border-top:1px dashed var(--line2);}
+  .ktot span{font-size:13px;font-weight:600;color:var(--mut2);}
+  .ktot b{font-family:var(--cond);font-size:24px;font-weight:700;}
+  .over-t{color:var(--over);} .ok-t{color:var(--ok);}
+
+  /* ---------- Panel (heatmap / grafik) ---------- */
+  .panel{width:min(calc(100vw - 64px),1680px);align-self:center;background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px 20px 16px;display:flex;flex-direction:column;gap:12px;}
+  .panel-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;}
+  .panel-head .t{display:flex;flex-direction:column;gap:4px;}
+  .panel-head h3{margin:0;font-size:17px;font-weight:600;}
+  .nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+  .nav .blab{width:44px;}
+  .panel.chart .nav .blab{width:92px;}
+
+  .hm-scroll{overflow-x:auto;overflow-y:hidden;}
+  .hm{display:flex;flex-direction:column;}
+  .hm-row{display:grid;}
+  .hm-hd{display:flex;align-items:flex-end;padding:0 10px 8px;font-size:12px;font-weight:600;letter-spacing:.05em;color:var(--mut);}
+  .hm-h{min-height:44px;margin:0;padding:0 2px;border:0;border-radius:0;font-size:13px;font-weight:700;}
+  .hm-h:disabled{cursor:default;}
+  .hm-lab{display:flex;flex-direction:column;justify-content:center;gap:2px;padding:0 10px;min-width:0;}
+  .hm-lab b{color:var(--deep);}
+  .hm-lab span{font-size:11px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .hc{height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-family:var(--cond);line-height:1;white-space:nowrap;cursor:default;}
+  .hc:hover{box-shadow:0 0 0 2px var(--deep) inset;}
+  .hc .a{font-size:14px;}
+  .hc .a small{font-size:12px;font-weight:500;}
+  .hc .b{font-size:12px;font-weight:600;}
+  .hm-legend{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mut2);}
+  .hm-legend .scale{display:flex;align-items:center;}
+  .hm-legend .scale span{min-width:44px;height:22px;display:inline-flex;align-items:center;justify-content:center;padding:0 6px;font-size:11px;font-weight:600;}
+  .sw{display:flex;align-items:center;gap:6px;}
+  .sw i{width:14px;height:14px;}
+
+  /* grafik harian */
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));border:1px solid var(--line);border-radius:12px;overflow:hidden;}
+  .stats div{display:flex;flex-direction:column;gap:4px;padding:10px 14px;border-right:1px solid var(--hair);background:var(--bar);}
+  .stats span{font-size:11px;font-weight:600;letter-spacing:.06em;color:var(--mut);}
+  .stats b{font-family:var(--cond);font-size:22px;font-weight:700;line-height:1.1;}
+  .ch-legend{display:flex;align-items:center;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--mut2);}
+  .ch-legend > span{display:flex;align-items:center;gap:6px;}
+  .ch-legend .dot{width:10px;height:10px;border-radius:50%;}
+  .ch-box{position:relative;height:360px;margin-top:4px;}
+  .ch-plot{position:absolute;left:64px;right:12px;top:10px;bottom:30px;}
+  .tick{position:absolute;left:0;right:0;height:0;border-top:1px solid var(--hair);}
+  .tick span{position:absolute;right:calc(100% + 10px);top:-8px;font-size:12px;color:var(--mut);white-space:nowrap;}
+  .band{position:absolute;top:0;bottom:0;margin:0;padding:0;border:0;border-radius:0;background:transparent;cursor:pointer;}
+  .band.on{background:rgba(47,163,107,.10);}
+  .band:disabled{cursor:default;}
+  .band i{display:none;position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--deep);opacity:.35;}
+  .band:hover i,.band:focus-visible i{display:block;}
+  .band:focus-visible{outline:2px solid var(--deep);outline-offset:-2px;}
+  .ch-svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;}
+  .pt{position:absolute;width:10px;height:10px;margin:-7px 0 0 -7px;border-radius:50%;border:2px solid #fff;pointer-events:none;box-sizing:content-box;}
+  .xl{position:absolute;top:calc(100% + 8px);transform:translateX(-50%);font-size:12px;pointer-events:none;}
+
+  /* ---------- Alert ---------- */
+  .alert{display:flex;align-items:flex-start;gap:12px;padding:14px 18px;border-radius:14px;}
+  .alert svg{flex-shrink:0;width:22px;height:22px;margin-top:1px;}
+  .alert .ttl{font-size:15px;font-weight:600;}
+  .alert .body{display:flex;flex-direction:column;gap:8px;}
+  .tags{display:flex;flex-wrap:wrap;gap:6px;}
+  .tag{font-size:13px;font-weight:500;padding:4px 10px;border-radius:999px;}
+
+  /* ---------- Per Unit / kosong ---------- */
+  .unit-frame{background:#fff;border:1px solid var(--line);border-radius:16px;padding:0;overflow:hidden;}
+  .unit-frame iframe{display:block;width:100%;border:0;min-height:70vh;background:transparent;}
+  .empty{background:#fff;border:1px solid var(--line);border-radius:16px;padding:56px 40px;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;}
+  .empty h2{margin:0;font-family:var(--cond);font-size:34px;font-weight:700;line-height:1;}
+  .empty p{margin:0;max-width:620px;font-size:16px;line-height:1.5;color:var(--ink2);}
+  .skel{height:140px;border-radius:16px;background:linear-gradient(90deg,#fff,#F4F7F4,#fff);background-size:200% 100%;animation:sh 1.4s infinite;border:1px solid var(--line);}
+  @keyframes sh{to{background-position:-200% 0}}
+
+  footer{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;font-size:13px;color:var(--mut);border-top:1px solid var(--line);padding-top:16px;}
+
+  #tip{position:fixed;z-index:100;pointer-events:none;display:none;background:var(--deep);color:#F2F7F1;padding:8px 10px;border-radius:8px;font-size:12px;font-weight:500;line-height:1.45;max-width:360px;box-shadow:0 6px 18px rgba(11,59,44,.25);}
+  #tip.show{display:block;}
+
+  @media (max-width:900px){
+    .hdr{padding:20px 16px;} .bar{padding:10px 16px 12px;position:static;} main{padding:20px 16px 40px;gap:24px;}
+    #content{gap:24px;}
+    .kpis{grid-template-columns:1fr;}
+    .hright,.sec-head .r{align-items:flex-start;} .chips{justify-content:flex-start;}
+    .logo{width:64px;height:70px;} h1{font-size:34px;} .sec-head h2{font-size:30px;} .big{font-size:38px;}
+    .panel{width:100%;}
+    .brow{align-items:flex-start;} .blab{padding-top:12px;}
+  }
+  @media (prefers-reduced-motion:reduce){ *{animation:none !important;} }
+</style>
+</head>
+<body>
+<div id="tip" role="tooltip"></div>
+
+<header class="hdr">
+  <div class="wrap">
+    <div class="brand">
+      <div class="logo"><img src="assets/berau-logo.png" alt="Logo PT Berau Coal"></div>
+      <div class="brand-txt">
+        <div class="kick">PT BERAU COAL</div>
+        <h1>Fuel Monitoring</h1>
+        <div class="hsub">FR Benchmark vs FR Aktual — per Site-Kontraktor</div>
+      </div>
+    </div>
+    <div class="hright">
+      <div class="hrow">
+        <div class="cutoff" id="cutoff"></div>
+        <button class="refresh" id="refreshBtn" type="button" title="Ambil ulang data terbaru dari Google Sheet">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+          Refresh
+        </button>
+      </div>
+      <div class="msg info" id="status" role="status">Memuat data…</div>
+    </div>
+  </div>
+</header>
+
+<div class="bar">
+  <div class="wrap">
+    <nav class="brow" aria-label="Page">
+      <span class="blab">PAGE</span>
+      <div class="btns" id="pageNav">
+        <button type="button" class="pbtn" data-page="M">Monthly</button>
+        <button type="button" class="pbtn" data-page="D">Daily</button>
+        <button type="button" class="pbtn" data-page="U">Per Unit</button>
+      </div>
+    </nav>
+    <div class="brow2" id="matRow">
+      <div class="brow">
+        <span class="blab">MATERIAL</span>
+        <div class="seg" id="matNav">
+          <button type="button" data-mat="OB">Overburden</button>
+          <button type="button" data-mat="CG">Coal Getting</button>
+        </div>
+        <span class="unit" id="unitText"></span>
+      </div>
+      <div class="legend">
+        <span><i style="background:#3FA56E"></i>Sesuai Benchmark (Aktual ≤ Benchmark)</span>
+        <span><i style="background:#C8372B"></i>Over Benchmark (Aktual &gt; Benchmark)</span>
+        <span><i style="background:#7B69B5"></i>Tanpa Benchmark</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<main>
+  <div id="content"><div class="skel"></div><div class="skel" style="height:360px"></div></div>
+  <section id="unitView" class="unit-frame hidden" aria-label="Per Unit"></section>
+  <footer>
+    <span id="footNote">FR Benchmark = FR Kontrak + adjustment jarak aktual. Over Benchmark = FR Aktual lebih besar dari FR Benchmark. FR gabungan = Σ Fuel ÷ Σ Volume aktual.</span>
+    <span id="footSrc">Sumber: Google Sheet “Fuel Ratio Monitoring Berau Coal_Master”</span>
+  </footer>
+</main>
+
+<script>
+/* ============================================================================
+ * Fuel Monitoring — PT Berau Coal
+ * Monthly  : tab "Monthly" Google Sheet (per Site-Kontraktor × bulan) → heatmap
+ * Daily    : tab "OB" & "COAL" (per Site-Kontraktor × tanggal) → grafik harian
+ * Per Unit : dashboard Metabase yang sudah ada (fuel.html) di dalam iframe
+ * Data sheet dibaca lewat /api/sheet (Vercel) -> export CSV Google Sheet baru
+ * (diisi otomatis dari Metabase). Lokal: serve.py meneruskan /api/sheet ke produksi.
+ * ==========================================================================*/
+const DATA_URLS = ['/api/sheet'];
+const LS_DATA = 'bc-fuel-sheet-v1', LS_UI = 'bc-fuel-ui-v2';
+const MON = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+const MON_FULL = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+const MATS = {
+  OB: { label: 'Overburden', unit: 'liter/bcm', prefix: 'ob', sheet: 'OB' },
+  CG: { label: 'Coal Getting', unit: 'liter/ton', prefix: 'coal', sheet: 'COAL' }
+};
+// MTN C2HS + MTN C2HT sudah tergabung di MTN C2HST
+const EXCLUDE = ['MTN C2HS', 'MTN C2HT'];
+const ST = {
+  over:   { label: 'Over Benchmark',   bg: '#FBE1DD', fg: '#8A1C12', heat: '#F4B9B0', heatFg: '#6E1208' },
+  ok:     { label: 'Sesuai Benchmark', bg: '#DCEFE2', fg: '#11603A', heat: '#CFE8D8', heatFg: '#0E4F2F' },
+  noplan: { label: 'Tanpa Benchmark',  bg: '#E6E0F3', fg: '#46357A', heat: '#DDD5EF', heatFg: '#3E2F6E' },
+  noact:  { label: 'Belum aktual', bg: '#EDF1EE', fg: '#4D5E54', heat: '#F1F4F1', heatFg: '#6B7A71' },
+  none:   { label: '–',                bg: '#F1F4F1', fg: '#6B7A71', heat: '#F4F6F3', heatFg: '#8A978F' }
+};
+const RED = [{ bg: '#FBE1DD', fg: '#8A1C12' }, { bg: '#F4B9B0', fg: '#6E1208' }, { bg: '#E57F72', fg: '#3D0904' }, { bg: '#B92F23', fg: '#FFFFFF' }];
+const GRN = [{ bg: '#DCEFE2', fg: '#11603A' }, { bg: '#B4DEC2', fg: '#0E4F2F' }, { bg: '#7CC49A', fg: '#08321D' }, { bg: '#1F7444', fg: '#FFFFFF' }];
+const ICON_WARN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
+const ICON_OK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.1V12a10 10 0 1 1-5.9-9.1"/><polyline points="22 4 12 14 9 11"/></svg>';
+
+/* ---------- util ---------- */
+const s = (v) => (v == null ? '' : String(v).trim());
+const num = (v) => { const x = typeof v === 'number' ? v : parseFloat(v); return isFinite(x) ? x : 0; };
+const esc = (v) => s(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const nf = (x, d) => x.toLocaleString('id-ID', { minimumFractionDigits: d, maximumFractionDigits: d });
+const f3 = (v) => (v > 0 ? nf(v, 3) : '–');
+const fd = (d) => (d >= 0 ? '+' : '−') + nf(Math.abs(d), 3);
+const fmtL = (x) => { const r = Math.round(Math.abs(x)); return (r === 0 ? '' : x < 0 ? '−' : '+') + nf(r, 0) + ' liter'; };
+const fmtN = (x) => nf(Math.round(x), 0) + ' liter';
+const fmtNs = (x) => nf(Math.round(x), 0) + ' L';
+const fmtK0 = (x) => nf(Math.round(Math.abs(x) / 1000), 0);
+const fmtD = (x) => { const v = Math.abs(x) / 1000; return (x > 0 ? '▲ +' : x < 0 ? '▼ −' : '') + (v < 10 ? nf(v, 1) : nf(Math.round(v), 0)); };
+const arrow = (x) => (x > 0 ? '▲ ' : '▼ ');
+const range = (a, b) => { const r = []; for (let i = a; i <= b; i++) r.push(i); return r; };
+const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+const zeros = (n) => new Array(n).fill(0);
+const newEnt = (site, ctr, n) => ({ s: site, c: ctr, n: site + ' · ' + ctr,
+  OB: { vol: zeros(n), fa: zeros(n), fb: zeros(n) }, CG: { vol: zeros(n), fa: zeros(n), fb: zeros(n) } });
+
+/* ---------- parsing ---------- */
+function parseMonthly(rows) {
+  let hi = -1, mc = null;
+  for (let h = 0; h < Math.min(rows.length, 20) && hi < 0; h++) {
+    const hr = (rows[h] || []).map((v) => s(v).toLowerCase());
+    const cols = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'].map((m) => hr.indexOf(m));
+    if (cols.indexOf(-1) < 0) { hi = h; mc = cols; }
+  }
+  if (hi < 0) throw new Error('Header bulan (Jan–Dec) di tab Monthly tidak ditemukan.');
+  const sat = rows[hi].map((v) => s(v).toLowerCase()).indexOf('satuan');
+  const iM = sat > 0 ? sat - 1 : 3;
+  const ents = [], byKey = {};
+  let cur = null;
+  for (let r = hi + 1; r < rows.length; r++) {
+    const row = rows[r] || [];
+    const ml = s(row[iM]).toLowerCase();
+    if (!ml) continue;
+    if (ml.startsWith('ob ')) cur = 'OB'; else if (ml.startsWith('coal ')) cur = 'CG';
+    if (!cur) continue;
+    const p = MATS[cur].prefix;
+    const field = ml === p + ' actual' ? 'vol' : ml === p + ' fuel usage actual' ? 'fa' : ml === p + ' fuel usage benchmark' ? 'fb' : null;
+    if (!field) continue;
+    const site = s(row[iM - 2]), ctr = s(row[iM - 1]);
+    if (!site || !ctr || /^all/i.test(site) || EXCLUDE.indexOf(ctr.toUpperCase()) >= 0) continue;
+    const key = site + '|' + ctr;
+    if (!byKey[key]) { byKey[key] = newEnt(site, ctr, 12); ents.push(byKey[key]); }
+    byKey[key][cur][field] = mc.map((j) => num(row[j]));
+  }
+  if (!ents.length) throw new Error('Data Site-Kontraktor di tab Monthly tidak ditemukan.');
+  return { n: 12, ents };
+}
+
+function parseDaily(sheets) {
+  const months = {};
+  Object.keys(MATS).forEach((mat) => {
+    const name = Object.keys(sheets).find((k) => k.toLowerCase() === MATS[mat].sheet.toLowerCase());
+    const rows = name && Array.isArray(sheets[name]) ? sheets[name] : null;
+    if (!rows || !rows.length) return;
+    const hd = rows[0].map((v) => s(v).toLowerCase());
+    const p = MATS[mat].prefix, ix = (t) => hd.indexOf(t);
+    const iD = ix('tanggal'), iS = ix('site'), iC = ix('kontraktor');
+    const iV = ix(p + ' actual'), iA = ix(p + ' fuel usage actual'), iB = ix(p + ' fuel usage benchmark');
+    if ([iD, iS, iC, iV, iA, iB].indexOf(-1) >= 0) return;
+    for (let r = 1; r < rows.length; r++) {
+      const row = rows[r];
+      const m = s(row[iD]).match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (!m) continue;
+      const site = s(row[iS]), ctr = s(row[iC]);
+      if (!site || /^all/i.test(site) || EXCLUDE.indexOf(ctr.toUpperCase()) >= 0) continue;
+      const key = m[1] + '-' + m[2];
+      const n = new Date(+m[1], +m[2], 0).getDate();
+      const M = months[key] || (months[key] = { key, y: +m[1], m: +m[2] - 1, n, ents: [], byKey: {} });
+      const ek = site + '|' + ctr;
+      if (!M.byKey[ek]) { M.byKey[ek] = newEnt(site, ctr, n); M.ents.push(M.byKey[ek]); }
+      const d = M.byKey[ek][mat], i = +m[3] - 1;
+      d.vol[i] += num(row[iV]); d.fa[i] += num(row[iA]); d.fb[i] += num(row[iB]);
+    }
+  });
+  return Object.values(months).sort((a, b) => a.key.localeCompare(b.key));
+}
+
+function buildData(raw) {
+  const sheets = raw.sheets || {};
+  const monName = Object.keys(sheets).find((k) => k.toLowerCase() === 'monthly');
+  let monthly = null, mErr = '';
+  try { monthly = parseMonthly(sheets[monName] || []); } catch (e) { mErr = e.message; }
+  const daily = parseDaily(sheets);
+  const y = daily.length ? daily[daily.length - 1].y : new Date().getFullYear();
+  if (monthly) monthly.y = y;
+  return { monthly, mErr, daily, updated: raw.updated };
+}
+
+/* ---------- agregasi ---------- */
+// Sama dengan perhitungan artifact: semua volume, fuel aktual & fuel benchmark dijumlah apa adanya.
+// FR = Σ fuel ÷ Σ volume aktual · deviasi fuel = Σ fuel aktual − Σ fuel benchmark.
+// miss = jumlah hari/bulan yang volume atau fuel aktualnya salah satu kosong (hanya info).
+function aggr(ents, mat, idxs) {
+  let V = 0, A = 0, B = 0, miss = 0;
+  ents.forEach((e) => {
+    const d = e[mat];
+    idxs.forEach((i) => {
+      const v = d.vol[i], a = d.fa[i];
+      V += v; A += a; B += d.fb[i];
+      if ((v > 0) !== (a > 0)) miss++;
+    });
+  });
+  const p = V > 0 ? B / V : 0, a = V > 0 ? A / V : 0;
+  const st = p <= 0 && a <= 0 ? 'none' : p <= 0 ? 'noplan' : a <= 0 ? 'noact' : a > p ? 'over' : 'ok';
+  return { V, A, B, p, a, d: A - B, miss, st };
+}
+// Kolom (bulan/tanggal) dianggap ada datanya bila total All Site punya volume & fuel aktual.
+const colHas = (model, mat, i) => aggr(model.ents, mat, [i]).a > 0;
+const weight = (r) => (r.st === 'noplan' ? 1e9 : r.st === 'noact' ? -1e9 : r.a - r.p);
+function shade(r) {
+  if (r.st === 'over' || r.st === 'ok') {
+    const rel = Math.abs(r.a - r.p) / r.p;
+    const lv = rel <= 0.02 ? 0 : rel <= 0.05 ? 1 : rel <= 0.1 ? 2 : 3;
+    return (r.st === 'over' ? RED : GRN)[lv];
+  }
+  return { bg: ST[r.st].heat, fg: ST[r.st].heatFg };
+}
+
+/* ---------- state ---------- */
+let DATA = null;
+const UI = Object.assign({ page: 'M', mat: 'OB', hm: 'fr', site: 'ALL', ctr: 'ALL', mSel: null, dMonth: null, dSel: null },
+  (() => { try { const u = JSON.parse(localStorage.getItem(LS_UI) || '{}'); return { page: u.page, mat: u.mat, hm: u.hm, site: u.site }; } catch (e) { return {}; } })());
+['page', 'mat', 'hm', 'site'].forEach((k) => { if (UI[k] == null) delete UI[k]; });
+UI.page = UI.page || 'M'; UI.mat = UI.mat || 'OB'; UI.hm = UI.hm || 'fr'; UI.site = UI.site || 'ALL';
+const hashPage = { '#monthly': 'M', '#daily': 'D', '#unit': 'U' }[location.hash];
+if (hashPage) UI.page = hashPage;
+function saveUI() { try { localStorage.setItem(LS_UI, JSON.stringify({ page: UI.page, mat: UI.mat, hm: UI.hm, site: UI.site })); } catch (e) {} }
+
+// aksi klik didelegasikan: data-a="<index>"
+let ACTS = [];
+const act = (fn) => 'data-a="' + (ACTS.push(fn) - 1) + '"';
+function set(patch) { Object.assign(UI, patch); saveUI(); render(); }
+const tipAttr = (html) => ' data-tip="' + esc(html) + '"';
+
+/* ---------- periode per page ---------- */
+function periodCtx(mat) {
+  if (UI.page === 'M') {
+    const M = DATA.monthly;
+    if (!M) return null;
+    const has = (i) => colHas(M, mat, i);
+    const avail = range(0, 11).filter(has);
+    const last = avail.length ? avail[avail.length - 1] : 0;
+    let ms = (UI.mSel || []).filter(has).sort((a, b) => a - b);
+    if (!ms.length) ms = [last];
+    const consec = ms.every((k, i) => i === 0 || k === ms[i - 1] + 1);
+    let pn;
+    if (ms.length === 1) pn = [MON_FULL[ms[0]], MON[ms[0]]];
+    else {
+      for (let q = 0; q < 4 && !pn; q++) if (same(ms, range(q * 3, q * 3 + 2))) pn = ['Q' + (q + 1), 'Q' + (q + 1)];
+      if (!pn) pn = consec && ms[0] === 0 ? ['YTD (Jan–' + MON[ms[ms.length - 1]] + ')', 'YTD']
+        : consec ? [MON[ms[0]] + '–' + MON[ms[ms.length - 1]], MON[ms[0]] + '–' + MON[ms[ms.length - 1]]]
+        : ['Composite (' + ms.map((i) => MON[i]).join(', ') + ')', 'Composite'];
+    }
+    const setSel = (arr) => set({ mSel: arr });
+    const presets = [['Q1', range(0, 2)], ['Q2', range(3, 5)], ['Q3', range(6, 8)], ['Q4', range(9, 11)], ['FY', range(0, 11)]]
+      .map(([k, m]) => { const av = m.filter(has); return { label: k === 'FY' && av.length < 12 ? 'YTD' : k, av }; });
+    return {
+      isD: false, M, ents: M.ents, n: 12, y: M.y, has, ms, setSel, presets,
+      label: pn[0] + ' ' + M.y, short: pn[1],
+      col: (i) => MON[i], colF: (i) => MON_FULL[i] + ' ' + M.y, colWord: 'bulan',
+      cutoff: 'EoM ' + MON_FULL[last] + ' ' + M.y,
+      kicker: 'PAGE · MONTHLY', title: 'Monthly per Site-Kontraktor',
+      chipHint: 'Jan–Mar = Q1 · Apr–Jun = Q2 · Jul–Sep = Q3 · Okt–Des = Q4 · berurutan sejak Jan = YTD · lompat-lompat = Composite · pintasan:'
+    };
+  }
+  const months = DATA.daily;
+  if (!months.length) return null;
+  const withData = months.filter((x) => range(0, x.n - 1).some((i) => colHas(x, mat, i)));
+  const list = withData.length ? withData : months;
+  const M = list.find((x) => x.key === UI.dMonth) || list[list.length - 1];
+  const has = (i) => colHas(M, mat, i);
+  const avail = range(0, M.n - 1).filter(has);
+  const last = avail.length ? avail[avail.length - 1] : 0;
+  let ms = (UI.dSel || []).filter(has).sort((a, b) => a - b);
+  if (!ms.length) ms = avail.length ? avail : [0];
+  const consec = ms.every((k, i) => i === 0 || k === ms[i - 1] + 1);
+  const mn = MON[M.m];
+  const weeks = range(0, 3).map((w) => range(w * 7, w * 7 + 6)).concat(M.n > 28 ? [range(28, M.n - 1)] : []);
+  let pn = null;
+  if (ms.length === 1) pn = [(ms[0] + 1) + ' ' + MON_FULL[M.m], String(ms[0] + 1)];
+  else {
+    weeks.forEach((w, j) => { if (!pn && same(ms, w)) pn = ['Minggu ' + (j + 1) + ' (' + (w[0] + 1) + '–' + (w[w.length - 1] + 1) + ' ' + mn + ')', 'W' + (j + 1)]; });
+    if (!pn) pn = consec && ms[0] === 0 ? ['MTD (1–' + (ms[ms.length - 1] + 1) + ' ' + mn + ')', 'MTD']
+      : consec ? ['Tgl ' + (ms[0] + 1) + '–' + (ms[ms.length - 1] + 1) + ' ' + mn, (ms[0] + 1) + '–' + (ms[ms.length - 1] + 1)]
+      : ['Composite (tgl ' + ms.map((i) => i + 1).join(', ') + ' ' + mn + ')', 'Composite'];
+  }
+  const setSel = (arr) => set({ dMonth: M.key, dSel: arr });
+  const presets = weeks.map((w, j) => ({ label: 'W' + (j + 1), av: w.filter(has) })).concat([{ label: 'MTD', av: avail }]);
+  return {
+    isD: true, M, list, ents: M.ents, n: M.n, y: M.y, has, ms, setSel, presets,
+    label: pn[0] + ' ' + M.y, short: pn[1],
+    col: (i) => String(i + 1), colF: (i) => (i + 1) + ' ' + MON_FULL[M.m] + ' ' + M.y, colWord: 'hari',
+    cutoff: Math.min(last + 1, new Date().getDate()) + ' ' + MON_FULL[M.m] + ' ' + M.y,
+    kicker: 'PAGE · DAILY', title: 'Daily per Site-Kontraktor',
+    chipHint: 'Klik tanggal pada grafik · Minggu 1–5 = W1–W5 · berurutan sejak tgl 1 = MTD · lompat-lompat = Composite · pintasan:'
+  };
+}
+
+/* ---------- render ---------- */
+function render() {
+  ACTS = [];
+  updateNav();
+  const content = document.getElementById('content');
+  const unitView = document.getElementById('unitView');
+  const isUnit = UI.page === 'U';
+  content.classList.toggle('hidden', isUnit);
+  unitView.classList.toggle('hidden', !isUnit);
+  if (isUnit) { ensureUnitFrame(); return; }
+  if (!DATA) return;
+  const mat = UI.mat, info = MATS[mat];
+  const P = periodCtx(mat);
+  if (!P) {
+    document.getElementById('cutoff').textContent = '';
+    content.innerHTML = emptyBox(UI.page === 'M' ? 'Data Monthly belum tersedia' : 'Data harian belum tersedia',
+      UI.page === 'M' ? (DATA.mErr || 'Tab Monthly kosong.') : 'Tab OB / COAL di Google Sheet belum memiliki data harian aktual.');
+    return;
+  }
+  document.getElementById('cutoff').textContent = 'Cut-off: ' + P.cutoff;
+  const ms = P.ms, label = P.label, L = esc(label);
+  const toggle = (i) => {
+    if (!P.has(i)) return;
+    const on = ms.indexOf(i) >= 0;
+    if (on && ms.length === 1) return;
+    P.setSel(on ? ms.filter((x) => x !== i) : ms.concat([i]).sort((a, b) => a - b));
+  };
+  const rows = P.ents.map((e) => Object.assign({ e }, aggr([e], mat, ms)));
+  const active = rows.filter((r) => r.st !== 'none');
+  const ranked = active.slice().sort((x, y) => weight(y) - weight(x));
+  const sites = [];
+  P.ents.forEach((e) => { if (sites.indexOf(e.s) < 0) sites.push(e.s); });
+  const site = sites.indexOf(UI.site) >= 0 ? UI.site : 'ALL';
+
+  let h = '';
+  // ---- Judul section + pilihan periode ----
+  h += '<div class="sec-head"><div class="l"><div class="sec-kick">' + P.kicker + ' · ' + info.label.toUpperCase() + '</div>' +
+       '<h2>' + P.title + '</h2><div class="period">Periode: ' + L + '</div></div><div class="r">';
+  if (!P.isD) h += '<div class="chips">' + MON.map((lab, i) => '<button type="button" class="chip' + (ms.indexOf(i) >= 0 ? ' on' : '') + '" ' + (P.has(i) ? act(() => toggle(i)) : 'disabled') + '>' + lab + '</button>').join('') + '</div>';
+  h += '<div class="chips"><span class="hint">' + P.chipHint + '</span>' +
+       P.presets.map((p) => '<button type="button" class="chip sm' + (p.av.length && same(ms, p.av) ? ' on' : '') + '" ' + (p.av.length ? act(() => P.setSel(p.av)) : 'disabled') + '>' + p.label + '</button>').join('') +
+       '</div></div></div>';
+
+  // ---- KPI ----
+  const scF = rows.filter((r) => r.A > 0 || r.B > 0);
+  const boros = scF.filter((r) => r.d > 0).reduce((a, r) => a + r.d, 0);
+  const hemat = scF.filter((r) => r.d < 0).reduce((a, r) => a + r.d, 0);
+  const net = boros + hemat, up = net > 0;
+  const all = aggr(P.ents, mat, ms);
+  const PU = L.toUpperCase();
+  const qrow = (lab, ix, pre) => {
+    const r = aggr(P.ents, mat, ix), u = r.d > 0, none = r.V <= 0;
+    return '<div class="krow" style="background:' + (none ? '#F4F6F3' : u ? 'var(--over-bg)' : 'var(--ok-bg)') + '"><span class="k">' + lab + '</span>' +
+      '<span class="n">' + (pre || '') + (none ? 'Belum ada aktual' : u ? 'Boros' : 'Hemat') + '</span>' +
+      '<span class="v ' + (none ? '' : u ? 'over-t' : 'ok-t') + '">' + (none ? '–' : arrow(r.d) + fmtL(r.d)) + '</span></div>';
+  };
+  const byWeek = P.isD && ms.length > 7;
+  const qRows = !P.isD ? ms.map((i) => qrow(MON[i], [i]))
+    : !byWeek ? ms.map((i) => qrow('Tgl ' + (i + 1), [i]))
+    : range(0, 4).map((w) => { const ix = ms.filter((i) => Math.floor(i / 7) === w); return ix.length ? qrow('W' + (w + 1), ix, 'Tgl ' + (ix[0] + 1) + '–' + (ix[ix.length - 1] + 1) + ' · ') : ''; });
+  const over = scF.filter((r) => r.d > 0).sort((a, b) => b.d - a.d);
+
+  h += '<section class="kpis">';
+  h += '<div class="card" style="border-top-color:' + (up ? 'var(--over-bar)' : 'var(--ok-bar)') + ';gap:12px"><div class="card-lab">TOTAL DEVIASI FUEL · ' + PU + '</div>' +
+       '<div style="display:flex;flex-direction:column;gap:4px"><span class="big ' + (up ? 'over-t' : 'ok-t') + '">' + arrow(net) + fmtL(net) + '</span>' +
+       '<span class="big-sub ' + (up ? 'over-t' : 'ok-t') + '">' + (up ? 'Boros' : 'Hemat') + ' vs benchmark · semua kontraktor</span></div></div>';
+
+  h += '<div class="card"><div class="card-lab">' + (!P.isD ? 'DEVIASI FUEL PER BULAN' : byWeek ? 'DEVIASI FUEL PER MINGGU' : 'DEVIASI FUEL PER HARI') + ' · ' + PU + '</div>' +
+       '<div class="klist">' + qRows.join('') + '</div>' +
+       (qRows.filter(Boolean).length > 1 ? '<div class="ktot"><span>Total ' + L + '</span><b class="' + (all.d > 0 ? 'over-t' : 'ok-t') + '">' + arrow(all.d) + fmtL(all.d) + '</b></div>' : '') + '</div>';
+
+  h += '<div class="card" style="border-top-color:var(--over-bar)"><div class="card-lab">SITE-KONTRAKTOR BOROS · ' + PU + '</div>' +
+       '<div style="display:flex;align-items:baseline;gap:10px"><span class="big ' + (over.length ? 'over-t' : 'ok-t') + '">' + over.length + '</span><span style="font-size:14px;color:var(--mut)">dari ' + scF.length + ' site-kontraktor boros</span></div>' +
+       (over.length ? '<div class="klist">' + over.map((r) => '<div class="orow"><span class="nm"><b>' + esc(r.e.n) + '</b><span>Akt ' + fmtNs(r.A) + ' · Benchmark ' + fmtNs(r.B) + '</span></span><span class="v">▲ ' + fmtL(r.d) + '</span></div>').join('') + '</div>' +
+         '<div class="ktot"><span>Total boros</span><b class="over-t">' + fmtL(boros) + '</b></div>'
+         : '<div style="font-size:14px;font-weight:600;color:var(--ok)">Tidak ada Site-Kontraktor yang boros pada periode ini.</div>') + '</div>';
+  h += '</section>';
+
+  // ---- Heatmap (Monthly) / Grafik (Daily) ----
+  const mode = UI.hm === 'fuel' ? 'fuel' : 'fr';
+  const modeSeg = '<div class="seg sm">' + [['fr', 'FR'], ['fuel', 'Fuel Usage (ribu L)']].map((m) =>
+    '<button type="button" aria-pressed="' + (mode === m[0]) + '" class="' + (mode === m[0] ? 'on' : '') + '" ' + act(() => set({ hm: m[0] })) + '>' + m[1] + '</button>').join('') + '</div>';
+  const siteNav = '<nav class="nav" aria-label="Pilih site"><span class="blab">SITE</span><div class="btns">' +
+    ['ALL'].concat(sites).map((k) => '<button type="button" class="chip md' + (k === site ? ' on' : '') + '" aria-pressed="' + (k === site) + '" ' + act(() => set({ site: k, ctr: 'ALL' })) + '>' + (k === 'ALL' ? 'All Site' : esc(k)) + '</button>').join('') + '</div></nav>';
+  const monthNav = (() => {
+    let b;
+    if (!P.isD) b = MON.map((lab, i) => '<button type="button" class="chip mo' + (ms.indexOf(i) >= 0 ? ' on' : '') + '" ' + (P.has(i) ? act(() => toggle(i)) : 'disabled') + '>' + lab + '</button>');
+    else {
+      const multiY = P.list.some((x) => x.y !== P.y);
+      b = (multiY ? P.list : MON.map((_, i) => P.list.find((x) => x.m === i && x.y === P.y) || { m: i, none: true })).map((x) =>
+        '<button type="button" class="chip mo' + (x === P.M ? ' on' : '') + '" ' + (x.none ? 'disabled' : act(() => set({ dMonth: x.key, dSel: null }))) + '>' + MON[x.m] + (multiY ? ' ' + x.y : '') + '</button>');
+    }
+    return '<nav class="nav" aria-label="Pilih bulan"><span class="blab">BULAN</span><div class="btns">' + b.join('') + '</div></nav>';
+  })();
+  // isi sel/tooltip untuk satu entitas (gabungan beberapa site-kontraktor) pada indeks kolom tertentu
+  const cellInfo = (ents, name, idxs, colTip, has) => {
+    const r = has ? aggr(ents, mat, idxs) : { p: 0, a: 0, d: 0, A: 0, B: 0, st: 'none', miss: 0 };
+    let tip = '<b>' + esc(name) + ' · ' + esc(colTip) + '</b>';
+    if (!has) tip += '<br>Belum ada data aktual';
+    else {
+      tip += '<br>FR Benchmark: ' + f3(r.p) + ' ' + info.unit + ' · Fuel Benchmark: ' + fmtN(r.B) +
+             '<br>FR Aktual: ' + f3(r.a) + ' ' + info.unit + ' · Fuel Aktual: ' + fmtN(r.A);
+      tip += r.p > 0 && r.a > 0 ? '<br>Δ FR: ' + fd(r.a - r.p) + ' (' + nf((r.a - r.p) / r.p * 100, 1) + '%) · ' + ST[r.st].label : '<br>Status: ' + ST[r.st].label;
+      if (r.a > 0 && r.B > 0) tip += '<br>Deviasi fuel: ' + fmtL(r.d);
+      if (r.miss) tip += '<br>⚠ ' + r.miss + ' ' + P.colWord + ' volume/fuel aktual salah satu kosong';
+    }
+    return { r, tip };
+  };
+  const groupRows = site === 'ALL'
+    ? sites.map((st) => { const list = P.ents.filter((e) => e.s === st); return { label: st, sub: list.map((e) => e.c).join(', '), ents: list, name: st }; })
+        .concat([{ label: 'All Site', sub: 'Semua site', ents: P.ents, name: 'All Site', total: true }])
+    : (() => { const list = P.ents.filter((e) => e.s === site); return list.map((e) => ({ label: e.c, sub: '', ents: [e], name: e.n }))
+        .concat([{ label: 'Total ' + site, sub: list.length + ' kontraktor', ents: list, name: site, total: true }]); })();
+
+  if (!P.isD) {
+    const hcols = range(0, 11).map((i) => ({ label: MON[i], idxs: [i], has: P.has(i), sel: ms.indexOf(i) >= 0, tip: P.colF(i), pick: () => toggle(i) }))
+      .concat(ms.length > 1 ? [{ label: P.short, idxs: ms, has: true, sel: true, isSel: true, tip: label }] : []);
+    const cw = mode === 'fuel' ? [70, 84] : [52, 64];
+    const grid = '120px ' + hcols.map((c) => (c.isSel ? 'minmax(' + cw[1] + 'px,1.5fr)' : c.has ? 'minmax(' + cw[0] + 'px,1fr)' : '26px')).join(' ');
+    const minW = 120 + hcols.reduce((a, c) => a + (c.isSel ? cw[1] : c.has ? cw[0] : 26), 0);
+    let hm = '<div class="hm-row" style="grid-template-columns:' + grid + '"><span class="hm-hd">' + (site === 'ALL' ? 'SITE' : 'KONTRAKTOR · ' + esc(site)) + '</span>' +
+      hcols.map((c) => {
+        const bg = c.isSel ? '#14784A' : c.sel ? '#0B3B2C' : c.has ? '#E8EFE9' : '#F4F6F3';
+        const fg = c.isSel || c.sel ? '#FFFFFF' : c.has ? '#10231A' : '#9AA69F';
+        const t = c.isSel ? 'Periode terpilih: ' + c.tip : c.has ? c.tip : c.tip + ' — belum ada data';
+        return '<button type="button" class="hm-h" aria-pressed="' + c.sel + '" ' + (c.has && !c.isSel ? act(c.pick) : 'disabled') + tipAttr('<b>' + esc(t) + '</b>') +
+          ' style="background:' + bg + ';color:' + fg + ';border-left:' + (c.isSel ? '3px solid #fff' : '0') + ';border-bottom:3px solid ' + (c.sel ? '#2FA36B' : '#fff') + '">' + esc(c.label) + '</button>';
+      }).join('') + '</div>';
+    hm += groupRows.map((g) => '<div class="hm-row" style="grid-template-columns:' + grid + ';border-top:' + (g.total ? '2px solid #0B3B2C' : '3px solid #fff') + '">' +
+      '<span class="hm-lab" style="background:' + (g.total ? '#EEF3EE' : '#F7FAF6') + '"><b style="font-size:' + (g.total ? '15px;font-weight:700' : '14px;font-weight:600') + '">' + esc(g.label) + '</b>' + (g.sub ? '<span title="' + esc(g.sub) + '">' + esc(g.sub) + '</span>' : '') + '</span>' +
+      hcols.map((c) => {
+        const { r, tip } = cellInfo(g.ents, g.name, c.idxs, c.tip, c.has);
+        const sh = c.has ? shade(r) : { bg: '#F4F6F3', fg: '#9AA69F' };
+        const fw = c.sel || g.total ? 700 : 500;
+        let body = '·';
+        if (c.has && r.st !== 'none') {
+          body = mode === 'fr'
+            ? '<span class="a" style="font-weight:' + fw + '">' + f3(r.a) + '</span><span class="b">B ' + (r.p > 0 ? f3(r.p) : '–') + '</span>'
+            : '<span class="a" style="font-weight:' + fw + '">' + (r.A > 0 ? fmtK0(r.A) : '–') + '<small> / ' + (r.B > 0 ? fmtK0(r.B) : '–') + '</small></span><span class="b">' + (r.a > 0 ? fmtD(r.d) : '') + '</span>';
+        } else if (c.has) body = '–';
+        return '<div class="hc" style="background:' + sh.bg + ';color:' + sh.fg + ';border-left:' + (c.isSel ? '3px solid #fff' : '0') + '"' + tipAttr(tip) + '>' + body + '</div>';
+      }).join('') + '</div>').join('');
+
+    h += '<section class="panel" aria-label="Heatmap FR"><div class="panel-head"><div class="t"><h3>Heatmap per Site-Kontraktor · ' + L + '</h3>' +
+         '<span class="hint">Pilih beberapa bulan sekaligus — kolom ringkasan muncul otomatis di kanan (Jan–Mar = Q1 · Apr–Jun = Q2 · Jul–Sep = Q3 · Okt–Des = Q4 · berurutan sejak Jan = YTD · lompat-lompat = Composite) · pilih All Site untuk melihat per site, atau pilih site untuk melihat per kontraktor · arahkan kursor ke sel untuk detail</span></div>' + modeSeg + '</div>' +
+         siteNav + monthNav +
+         '<div class="hm-scroll"><div class="hm" style="min-width:' + minW + 'px">' + hm + '</div></div>' +
+         '<div class="hm-legend"><span style="font-weight:600">Selisih FR Aktual vs Benchmark:</span><div class="scale">' +
+         [[3, '>10%'], [2, '5–10%'], [1, '2–5%'], [0, '≤2%']].map(([i, t]) => '<span style="background:' + GRN[i].bg + ';color:' + GRN[i].fg + '"' + tipAttr('Hemat ' + t) + '>' + t + '</span>').join('') +
+         [[0, '≤2%'], [1, '2–5%'], [2, '5–10%'], [3, '>10%']].map(([i, t]) => '<span style="background:' + RED[i].bg + ';color:' + RED[i].fg + '"' + tipAttr('Boros ' + t) + '>' + t + '</span>').join('') +
+         '</div><span class="sw"><i style="background:#DDD5EF"></i>Tanpa Benchmark</span><span class="sw"><i style="background:#F1F4F1;border:1px solid var(--line)"></i>Belum ada data</span>' +
+         '<span>◀ Hemat · Boros ▶ · ' + (mode === 'fr' ? 'Angka atas = FR Aktual, bawah (B) = FR Benchmark (' + info.unit + ')' : 'Angka atas = Fuel Usage Aktual / Benchmark, bawah = Deviasi Fuel (ribu liter)') + '</span></div></section>';
+  } else {
+    // ---- Grafik harian ----
+    const ctrList = site === 'ALL' ? [] : P.ents.filter((e) => e.s === site);
+    const ctr = ctrList.some((e) => e.c === UI.ctr) ? UI.ctr : 'ALL';
+    const entsC = site === 'ALL' ? P.ents : ctr === 'ALL' ? ctrList : ctrList.filter((e) => e.c === ctr);
+    const entName = site === 'ALL' ? 'All Site' : ctr === 'ALL' ? site + (ctrList.length > 1 ? ' (semua kontraktor)' : ' · ' + ctrList[0].c) : site + ' · ' + ctr;
+    const isFR = mode === 'fr', nd = P.n;
+    const pts = range(0, nd - 1).map((i) => {
+      const r = aggr(entsC, mat, [i]);
+      const a = isFR ? r.a : r.A / 1000, b = isFR ? r.p : r.B / 1000;
+      return { i, a, b, has: P.has(i) && (a > 0 || b > 0), up: isFR ? r.a > r.p : r.d > 0 };
+    });
+    const vals = [];
+    pts.forEach((q) => { if (q.has) { if (q.a > 0) vals.push(q.a); if (q.b > 0) vals.push(q.b); } });
+    let lo = vals.length ? Math.min(...vals) : 0, hi = vals.length ? Math.max(...vals) : 1;
+    if (hi - lo < 1e-9) { hi += 1; lo = Math.max(0, lo - 1); }
+    const raw = (hi - lo) / 4, mag = Math.pow(10, Math.floor(Math.log10(raw))), nrm = raw / mag;
+    const step = (nrm <= 1 ? 1 : nrm <= 2 ? 2 : nrm <= 2.5 ? 2.5 : nrm <= 5 ? 5 : 10) * mag;
+    lo = Math.max(0, Math.floor(lo / step) * step); hi = Math.ceil(hi / step) * step;
+    const X = (i) => (i + 0.5) / nd * 100, Y = (v) => 100 - (v - lo) / (hi - lo) * 100;
+    const path = (key) => { let d = '', pen = false; pts.forEach((q) => { const v = q[key]; if (q.has && v > 0) { d += (pen ? 'L' : 'M') + X(q.i).toFixed(2) + ' ' + Y(v).toFixed(2) + ' '; pen = true; } else pen = false; }); return d.trim() || 'M0 0'; };
+    const fmtT = (v) => (isFR ? nf(v, step < 0.1 ? 2 : 1) : nf(Math.round(v), 0));
+    let ticks = ''; for (let v = lo; v <= hi + step / 2; v += step) ticks += '<div class="tick" style="top:' + Y(v).toFixed(2) + '%"><span>' + fmtT(v) + '</span></div>';
+    const bands = pts.map((q) => {
+      const sel = ms.indexOf(q.i) >= 0;
+      const { tip } = cellInfo(entsC, entName, [q.i], P.colF(q.i), P.has(q.i));
+      return '<button type="button" class="band' + (sel ? ' on' : '') + '" aria-pressed="' + sel + '" aria-label="Tanggal ' + (q.i + 1) + (sel ? ' (terpilih)' : '') + '" ' +
+        (P.has(q.i) ? act(() => toggle(q.i)) : 'disabled') + tipAttr(tip) + ' style="left:' + (q.i / nd * 100).toFixed(3) + '%;width:' + (100 / nd).toFixed(3) + '%"><i></i></button>';
+    }).join('');
+    const dots = pts.filter((q) => q.has && q.a > 0).map((q) => '<span class="pt" style="left:' + X(q.i).toFixed(2) + '%;top:' + Y(q.a).toFixed(2) + '%;background:' + (q.up ? '#C8372B' : '#1F7444') + '"></span>').join('');
+    const xl = pts.map((q) => { const sel = ms.indexOf(q.i) >= 0; return '<span class="xl" style="left:' + X(q.i).toFixed(2) + '%;color:' + (sel ? '#0B3B2C' : '#6B7A71') + ';font-weight:' + (sel ? 700 : 500) + '">' + (q.i + 1) + '</span>'; }).join('');
+    const rr = aggr(entsC, mat, ms), upP = rr.d > 0;
+    const stats = [
+      ['FR AKTUAL', f3(rr.a), rr.a > rr.p ? '#8A1C12' : '#11603A'], ['FR BENCHMARK', f3(rr.p), '#2A3F33'],
+      ['FUEL AKTUAL', fmtN(rr.A), '#10231A'], ['FUEL BENCHMARK', fmtN(rr.B), '#2A3F33'],
+      ['DEVIASI FUEL', arrow(rr.d) + fmtL(rr.d), upP ? '#8A1C12' : '#11603A']
+    ];
+    const ctrNav = ctrList.length ? '<nav class="nav" aria-label="Pilih kontraktor"><span class="blab">KONTRAKTOR</span><div class="btns">' +
+      ['ALL'].concat(ctrList.map((e) => e.c)).map((k) => '<button type="button" class="chip md' + (k === ctr ? ' on' : '') + '" aria-pressed="' + (k === ctr) + '" ' + act(() => set({ ctr: k })) + '>' + (k === 'ALL' ? 'Semua kontraktor' : esc(k)) + '</button>').join('') + '</div></nav>' : '';
+
+    h += '<section class="panel chart" aria-label="Grafik FR harian"><div class="panel-head"><div class="t"><h3>' + (isFR ? 'FR Harian' : 'Fuel Usage Harian') + ' · ' + esc(entName) + ' · ' + L + '</h3>' +
+         '<span class="hint">Pilih site lalu kontraktor di atas · klik tanggal pada grafik untuk memilih/membatalkan hari (periode ' + L + ') · arahkan kursor ke grafik untuk detail harian</span></div>' + modeSeg + '</div>' +
+         siteNav + ctrNav + monthNav +
+         '<div class="stats">' + stats.map((k) => '<div><span>' + k[0] + '</span><b style="color:' + k[2] + '">' + k[1] + '</b></div>').join('') + '</div>' +
+         '<div class="ch-legend">' +
+         '<span><svg width="28" height="10" viewBox="0 0 28 10" aria-hidden="true"><line x1="0" y1="5" x2="28" y2="5" stroke="#0B3B2C" stroke-width="2.5"/><circle cx="14" cy="5" r="4" fill="#0B3B2C" stroke="#fff" stroke-width="1.5"/></svg>Aktual</span>' +
+         '<span><svg width="28" height="10" viewBox="0 0 28 10" aria-hidden="true"><line x1="0" y1="5" x2="28" y2="5" stroke="#8A978F" stroke-width="2" stroke-dasharray="5 4"/></svg>Benchmark</span>' +
+         '<span><i class="dot" style="background:#C8372B"></i>Titik aktual di atas benchmark (boros)</span>' +
+         '<span><i class="dot" style="background:#1F7444"></i>Titik aktual di bawah benchmark (hemat)</span>' +
+         '<span><i style="width:14px;height:10px;background:rgba(47,163,107,.18)"></i>Hari terpilih</span>' +
+         '<span style="margin-left:auto;font-size:12px;color:var(--mut)">Satuan: ' + (isFR ? info.unit : 'ribu liter') + '</span></div>' +
+         '<div class="ch-box"><div class="ch-plot">' + ticks + bands +
+         '<svg class="ch-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">' +
+         '<path d="' + path('b') + '" fill="none" stroke="#8A978F" stroke-width="2" stroke-dasharray="6 5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>' +
+         '<path d="' + path('a') + '" fill="none" stroke="#0B3B2C" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/></svg>' +
+         dots + xl + '</div></div></section>';
+  }
+
+  // ---- Alert ----
+  const alerts = ranked.filter((r) => r.st === 'over' || r.st === 'noplan');
+  const incomplete = rows.filter((r) => r.miss > 0);
+  h += '<section class="alert" style="background:' + (alerts.length ? '#FFF1EE' : '#DCEFE2') + ';color:' + (alerts.length ? '#7A1A10' : '#11603A') + '">' + (alerts.length ? ICON_WARN : ICON_OK) +
+       '<div class="body"><div class="ttl">' + (alerts.length ? alerts.length + ' Site-Kontraktor dengan FR Aktual melebihi FR Benchmark — ' + L : 'Semua Site-Kontraktor berada di bawah / sesuai FR Benchmark — ' + L) + '</div>' +
+       (alerts.length ? '<div class="tags">' + alerts.map((r) => '<span class="tag" style="background:' + ST[r.st].bg + ';color:' + ST[r.st].fg + '">' + esc(r.e.n) + ' — Aktual ' + f3(r.a) + ' vs Benchmark ' + (r.p > 0 ? f3(r.p) : '0') + '</span>').join('') + '</div>' : '') +
+       (incomplete.length ? '<div class="tags"><span class="tag" style="padding-left:0;color:#4D5E54">Data belum lengkap (volume / fuel aktual salah satu kosong):</span>' + incomplete.map((r) => '<span class="tag" style="background:#fff;color:#4D5E54">' + esc(r.e.n) + ' · ' + r.miss + ' ' + P.colWord + '</span>').join('') + '</div>' : '') +
+       '</div></section>';
+
+  content.innerHTML = h;
+  document.getElementById('footSrc').textContent = 'Sumber: Google Sheet “Fuel Ratio Monitoring Berau Coal_Master” · tab ' + (UI.page === 'M' ? 'Monthly' : MATS[mat].sheet);
+}
+
+function emptyBox(title, text) {
+  return '<section class="empty"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#14784A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="16" y1="2" x2="16" y2="6"/></svg>' +
+    '<h2>' + esc(title) + '</h2><p>' + esc(text) + '</p></section>';
+}
+
+/* ---------- nav ---------- */
+function updateNav() {
+  document.querySelectorAll('#pageNav button').forEach((b) => { const on = b.dataset.page === UI.page; b.classList.toggle('on', on); b.setAttribute('aria-current', on ? 'page' : 'false'); });
+  document.querySelectorAll('#matNav button').forEach((b) => b.classList.toggle('on', b.dataset.mat === UI.mat));
+  const isUnit = UI.page === 'U';
+  document.getElementById('matRow').classList.toggle('hidden', isUnit);
+  document.getElementById('footNote').classList.toggle('hidden', isUnit);
+  document.getElementById('cutoff').classList.toggle('hidden', isUnit);
+  document.getElementById('unitText').textContent = 'Satuan: ' + MATS[UI.mat].unit;
+  const hash = { M: '#monthly', D: '#daily', U: '#unit' }[UI.page];
+  if (location.hash !== hash) history.replaceState(null, '', hash);
+}
+document.getElementById('pageNav').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) set({ page: b.dataset.page }); });
+document.getElementById('matNav').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) set({ mat: b.dataset.mat }); });
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-a]');
+  if (el && !el.disabled) { const fn = ACTS[+el.dataset.a]; if (fn) fn(); }
+});
+
+/* ---------- tooltip ---------- */
+const tip = document.getElementById('tip');
+document.addEventListener('mouseover', (e) => {
+  const el = e.target.closest('[data-tip]');
+  if (!el) { tip.classList.remove('show'); return; }
+  tip.innerHTML = el.dataset.tip;
+  tip.classList.add('show');
+  const r = el.getBoundingClientRect(), tw = tip.offsetWidth, th = tip.offsetHeight;
+  const band = el.classList.contains('band');
+  let x = band ? (r.left + r.width / 2 > window.innerWidth / 2 ? r.left - tw - 6 : r.right + 6) : r.left + r.width / 2 - tw / 2;
+  let y = band ? r.top + 8 : r.top - th - 6;
+  if (y < 8) y = r.bottom + 6;
+  x = Math.max(8, Math.min(window.innerWidth - tw - 8, x));
+  tip.style.left = x + 'px'; tip.style.top = y + 'px';
+});
+window.addEventListener('scroll', () => tip.classList.remove('show'), true);
+
+/* ---------- Per Unit (fuel.html) ---------- */
+let unitFrame = null;
+function ensureUnitFrame() {
+  if (unitFrame) return;
+  const box = document.getElementById('unitView');
+  unitFrame = document.createElement('iframe');
+  unitFrame.title = 'Fuel Monitoring per Unit';
+  unitFrame.src = 'fuel.html?embed=1';
+  box.appendChild(unitFrame);
+  // tinggi iframe mengikuti isi (getBoundingClientRect sudah memperhitungkan zoom di fuel.html)
+  // dipasang begitu body iframe ada (event load baru datang setelah Chart.js dkk selesai)
+  let watched = null;
+  const attach = () => {
+    const doc = unitFrame.contentDocument;
+    if (!doc || !doc.body || doc.location.href === 'about:blank' || watched === doc) return;
+    watched = doc;
+    const fit = () => { unitFrame.style.height = Math.ceil(doc.documentElement.getBoundingClientRect().height) + 'px'; };
+    fit();
+    new ResizeObserver(fit).observe(doc.body);
+  };
+  const timer = setInterval(() => { attach(); if (watched) clearInterval(timer); }, 150);
+  unitFrame.addEventListener('load', attach);
+}
+
+/* ---------- load ---------- */
+function setStatus(kind, text) {
+  const el = document.getElementById('status');
+  el.className = 'msg ' + kind;
+  el.textContent = text;
+}
+async function fetchData(fresh) {
+  let lastErr = null;
+  for (const u of DATA_URLS) {
+    try {
+      const url = u + (fresh ? (u.indexOf('?') >= 0 ? '&' : '?') + 'fresh=1' : '');
+      const res = await fetch(url, { cache: fresh ? 'no-store' : 'default' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const j = await res.json();
+      if (!j.ok) throw new Error(j.error || 'respons tidak valid');
+      return j;
+    } catch (e) { lastErr = e; }
+  }
+  throw lastErr;
+}
+function applyRaw(raw) {
+  DATA = buildData(raw);
+  const t = raw.updated ? new Date(raw.updated) : null;
+  setStatus('ok', 'Diperbarui ' + (t ? t.toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '–'));
+  render();
+}
+async function load(fresh) {
+  const btn = document.getElementById('refreshBtn');
+  btn.classList.add('spin');
+  if (!DATA) setStatus('info', 'Memuat data…');
+  try {
+    const raw = await fetchData(fresh);
+    try { localStorage.setItem(LS_DATA, JSON.stringify(raw)); } catch (e) {}
+    applyRaw(raw);
+  } catch (e) {
+    setStatus('err', DATA ? 'Gagal refresh — menampilkan data terakhir' : 'Gagal memuat data: ' + e.message);
+    if (!DATA) document.getElementById('content').innerHTML = emptyBox('Data tidak dapat dimuat', e.message + ' — klik Refresh untuk mencoba lagi.');
+  }
+  btn.classList.remove('spin');
+}
+document.getElementById('refreshBtn').addEventListener('click', () => {
+  if (UI.page === 'U' && unitFrame) { try { unitFrame.contentWindow.document.getElementById('refreshBtn').click(); } catch (e) { unitFrame.src = unitFrame.src; } return; }
+  load(true);
+});
+
+// tampilkan cache lokal dulu (instan), lalu ambil data terbaru
+try { const c = JSON.parse(localStorage.getItem(LS_DATA) || 'null'); if (c && c.sheets) { applyRaw(c); setStatus('info', 'Memperbarui…'); } } catch (e) {}
+render();
+load(false);
+
+// Auto-refresh setiap 5 menit — pakai fresh=1 supaya selalu ambil data terbaru
+// dari Google Sheet (Apps Script cache 2 menit), bukan dari localStorage.
+let autoRefreshTimer = null;
+function startAutoRefresh() {
+  if (autoRefreshTimer) clearInterval(autoRefreshTimer);
+  autoRefreshTimer = setInterval(() => {
+    if (!document.hidden) {
+      load(true); // Fresh: bypass cache, ambil data terbaru dari Sheet
+    }
+  }, 5 * 60 * 1000); // 5 menit
+}
+startAutoRefresh();
+
+// Pause auto-refresh saat tab tidak aktif
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    if (autoRefreshTimer) clearInterval(autoRefreshTimer);
+  } else {
+    startAutoRefresh();
+    load(true); // Force fresh data saat kembali ke tab
+  }
+});
+</script>
+</body>
+</html>

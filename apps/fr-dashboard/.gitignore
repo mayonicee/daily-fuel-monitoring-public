@@ -1,0 +1,9 @@
+debug.log
+serve_run.log
+mb_api_key.txt
+.env
+.env.local
+.vercel
+__pycache__/
+*.pem
+node_modules/

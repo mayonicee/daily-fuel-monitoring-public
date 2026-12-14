@@ -1,0 +1,6 @@
+{
+  "rewrites": [
+    { "source": "/mb/:path*", "destination": "/api/mb?path=:path*" },
+    { "source": "/api/sheet", "destination": "/api/sheet" }
+  ]
+}

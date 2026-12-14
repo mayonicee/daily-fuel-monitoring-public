@@ -1,0 +1,14 @@
+# Rahasia
+mb_api_key.txt
+.env
+.env.*
+*.pem
+*.key
+
+# Lokal / build
+.vercel
+node_modules/
+__pycache__/
+*.log
+.claude/
+.vscode/
